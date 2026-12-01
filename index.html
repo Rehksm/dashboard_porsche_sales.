@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendas Porsche · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F4F2;--ink:#1D2125;--mute:#5B6670;--line:#D5D9DC;--red:#D5001C;--bar:#9AA3AB;--panel:#FFFFFF;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14171A;--ink:#ECEEEF;--mute:#9AA4AD;--line:#2C3237;--bar:#5E6A74;--panel:#1C2024;color-scheme:dark}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 Barlow,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 40px}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;letter-spacing:.01em}
+h1{font-size:clamp(40px,7vw,72px);line-height:.95;margin:0}
+.sub{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--red);margin:26px 0 18px;background:var(--panel)}
+.kpi{padding:14px 18px;border-right:1px solid var(--line)}.kpi:last-child{border:0}
+.kpi .t{color:var(--mute);font-size:13px}.num{font-size:clamp(28px,4vw,44px);line-height:1.05;display:block}
+.kpi small{color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:18px}
+.filters label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-width:150px}
+button{cursor:pointer;min-width:0}button:hover{border-color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.panel{background:var(--panel);padding:20px 22px;border-top:1px solid var(--line)}.panel.wide{grid-column:1/-1}
+h2{font-size:26px;line-height:1.1;margin:0}.ins{color:var(--mute);margin:6px 0 16px}
+.row{display:grid;grid-template-columns:130px 1fr 92px;align-items:center;gap:10px;padding:5px 0}
+.row .lb{font-weight:600}.tr{height:14px;background:var(--bg)}.tr i{display:block;height:100%;background:var(--bar);transition:width .35s}
+.row.top .tr i{background:var(--red)}.row b{text-align:right;font-variant-numeric:tabular-nums}
+.row small{grid-column:2/4;color:var(--mute);margin-top:-6px}
+.cols{display:flex;align-items:flex-end;gap:10px;height:230px;padding-top:10px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.col i{width:100%;background:var(--bar);transition:height .35s;min-height:2px}.col.top i{background:var(--red)}
+.col span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}.col em{font-style:normal;font-weight:600;margin-top:6px}
+.empty{color:var(--mute);padding:24px 0}
+footer{margin-top:22px;color:var(--mute);font-size:13px;max-width:90ch}
+@media (max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi{border-bottom:1px solid var(--line)}.grid{grid-template-columns:1fr}.row{grid-template-columns:100px 1fr 84px}}
+@media (prefers-reduced-motion:reduce){.tr i,.col i{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>Vendas Porsche</h1>
+<p class="sub">Quais famílias, formas de pagamento e anos de modelo sustentam a receita. Use os filtros para recortar.</p>
+<section class="kpis" aria-label="Indicadores">
+<div class="kpi"><span class="t">Vendas</span><span class="num" id="k1"></span></div>
+<div class="kpi"><span class="t">Receita</span><span class="num" id="k2"></span></div>
+<div class="kpi"><span class="t">Ticket médio</span><span class="num" id="k3"></span></div>
+<div class="kpi"><span class="t">Maior venda</span><span class="num" id="k4"></span><small id="k4s"></small></div>
+</section>
+<section class="filters" id="filters" aria-label="Filtros"></section>
+<section class="grid">
+<article class="panel wide"><h2>Qual família de modelos gera mais receita?</h2><p class="ins" id="i1"></p><div id="c1"></div></article>
+<article class="panel"><h2>Como os clientes pagam?</h2><p class="ins" id="i2"></p><div id="c2"></div></article>
+<article class="panel"><h2>Que ano de modelo vende mais?</h2><p class="ins" id="i3"></p><div id="c3"></div></article>
+</section>
+<footer>Fonte: planilha de 100 vendas, usando só as colunas sanitizadas. Datas de venda marcadas como INVALID e fora do período esperado não entram em nenhuma conta; por isso o recorte de tempo usa o ano do modelo. Valores em dólares (USD). Vendas canceladas contam na receita, a menos que você filtre a entrega.</footer>
+</main>
+<script>
+const D=[{"f":"718","m":"718 Cayman","y":2022,"p":79500.0,"pg":"Credit Card","s":"MA","c":"Boston","e":"Delivered"},{"f":"911","m":"911 Turbo S","y":2024,"p":235000.0,"pg":"Wire Transfer","s":"WA","c":"Seattle","e":"Delivered"},{"f":"Cayenne","m":"Cayenne Coupe","y":2023,"p":112750.0,"pg":"Financing","s":"TX","c":"Austin","e":"In Transit"},{"f":"Macan","m":"Macan S","y":2021,"p":68900.0,"pg":"Cash","s":"CO","c":"Denver","e":"Pending"},{"f":"Taycan","m":"Taycan 4S","y":2024,"p":121000.0,"pg":"Bank Transfer","s":"CA","c":"Los Angeles","e":"Delivered"},{"f":"Panamera","m":"Panamera 4","y":2023,"p":104500.0,"pg":"Credit Card","s":"FL","c":"Miami","e":"Cancelled"},{"f":"911","m":"911 Carrera S","y":2020,"p":96300.0,"pg":"Lease","s":"NY","c":"New York","e":"Delivered"},{"f":"Cayenne","m":"Cayenne E-Hybrid","y":2022,"p":89750.0,"pg":"Wire Transfer","s":"CA","c":"San Diego","e":"Pending Approval"},{"f":"718","m":"718 Boxster","y":2021,"p":73500.0,"pg":"Debit Card","s":"IL","c":"Chicago","e":"Shipped"},{"f":"Macan","m":"Macan GTS","y":2024,"p":95000.0,"pg":"Financing","s":"AZ","c":"Phoenix","e":"In Transit"},{"f":"Taycan","m":"Taycan Turbo","y":2023,"p":153200.5,"pg":"ACH Payment","s":"TX","c":"Dallas","e":"Delivered"},{"f":"911","m":"911 GT3","y":2024,"p":241000.0,"pg":"Wire Transfer","s":"NV","c":"Las Vegas","e":"Pending"},{"f":"Panamera","m":"Panamera Turbo S","y":2022,"p":132000.0,"pg":"Cash","s":"CA","c":"San Jose","e":"Delivered"},{"f":"Cayenne","m":"Cayenne Turbo GT","y":2024,"p":188000.0,"pg":"Crypto Payment","s":"TX","c":"Houston","e":"Awaiting Delivery"},{"f":"911","m":"911 Carrera Cabriolet","y":2023,"p":127800.0,"pg":"Credit Card","s":"GA","c":"Atlanta","e":"Delivered"},{"f":"Macan","m":"Macan","y":2021,"p":58900.0,"pg":"Bank Transfer","s":"FL","c":"Orlando","e":"Pending"},{"f":"718","m":"718 Spyder RS","y":2024,"p":164000.0,"pg":"Financing","s":"OR","c":"Portland","e":"In Transit"},{"f":"Taycan","m":"Taycan Cross Turismo","y":2023,"p":118500.0,"pg":"Wire Transfer","s":"NC","c":"Charlotte","e":"Delivered"},{"f":"Cayenne","m":"Cayenne S","y":2022,"p":91300.0,"pg":"Credit Card","s":"TN","c":"Nashville","e":"Pending"},{"f":"911","m":"911 Targa 4S","y":2024,"p":158750.0,"pg":"Lease","s":"MN","c":"Minneapolis","e":"Delivered"},{"f":"Panamera","m":"Panamera","y":2020,"p":72000.0,"pg":"Bank Transfer","s":"PA","c":"Philadelphia","e":"Cancelled"},{"f":"Macan","m":"Macan Electric","y":2025,"p":86500.0,"pg":"Wire Transfer","s":"TX","c":"San Antonio","e":"Delivered"},{"f":"911","m":"911 Dakar","y":2024,"p":270000.0,"pg":"Cash","s":"UT","c":"Salt Lake City","e":"Awaiting Pickup"},{"f":"Taycan","m":"Taycan GTS","y":2023,"p":139000.0,"pg":"Financing","s":"NC","c":"Raleigh","e":"In Transit"},{"f":"Cayenne","m":"Cayenne","y":2021,"p":76800.0,"pg":"Credit Card","s":"MI","c":"Detroit","e":"Delivered"},{"f":"718","m":"718 Cayman GT4 RS","y":2024,"p":173600.0,"pg":"Wire Transfer","s":"OH","c":"Columbus","e":"Pending"},{"f":"911","m":"911 Carrera GTS","y":2022,"p":119900.0,"pg":"Cash","s":"IN","c":"Indianapolis","e":"Delivered"},{"f":"Panamera","m":"Panamera 4 E-Hybrid","y":2023,"p":109250.0,"pg":"Lease","s":"TX","c":"Fort Worth","e":"In Transit"},{"f":"Macan","m":"Macan T","y":2022,"p":82000.0,"pg":"Wire Transfer","s":"FL","c":"Jacksonville","e":"Delivered"},{"f":"Taycan","m":"Taycan Turbo S","y":2025,"p":214000.0,"pg":"Crypto Payment","s":"CA","c":"San Diego","e":"Pending Review"},{"f":"911","m":"911 Carrera","y":2024,"p":124500.0,"pg":"Credit Card","s":"FL","c":"Tampa","e":"Delivered"},{"f":"Cayenne","m":"Cayenne S","y":2023,"p":98200.0,"pg":"Bank Transfer","s":"CA","c":"Sacramento","e":"Pending"},{"f":"Macan","m":"Macan","y":2022,"p":67500.0,"pg":"Financing","s":"OH","c":"Cleveland","e":"Delivered"},{"f":"Taycan","m":"Taycan","y":2025,"p":116900.0,"pg":"Wire Transfer","s":"WI","c":"Milwaukee","e":"In Transit"},{"f":"Panamera","m":"Panamera 4S","y":2024,"p":112000.0,"pg":"Cash","s":"MO","c":"Kansas City","e":"Delivered"},{"f":"718","m":"718 Boxster","y":2021,"p":74000.0,"pg":"Debit Card","s":"NE","c":"Omaha","e":"Cancelled"},{"f":"911","m":"911 Turbo","y":2024,"p":198300.0,"pg":"Wire Transfer","s":"NM","c":"Albuquerque","e":"Awaiting Delivery"},{"f":"Cayenne","m":"Cayenne Coupe","y":2023,"p":103750.0,"pg":"Wire Transfer","s":"AZ","c":"Tucson","e":"Pending Approval"},{"f":"Macan","m":"Macan GTS","y":2024,"p":93600.0,"pg":"Financing","s":"CA","c":"Fresno","e":"Shipped"},{"f":"Taycan","m":"Taycan 4S","y":2025,"p":129000.0,"pg":"ACH Payment","s":"VA","c":"Virginia Beach","e":"In Transit"},{"f":"Panamera","m":"Panamera Turbo","y":2022,"p":136000.0,"pg":"Credit Card","s":"CO","c":"Colorado Springs","e":"Delivered"},{"f":"911","m":"911 GT3 RS","y":2024,"p":286500.0,"pg":"Wire Transfer","s":"TX","c":"Arlington","e":"Pending"},{"f":"Cayenne","m":"Cayenne E-Hybrid","y":2023,"p":92800.0,"pg":"Lease","s":"CA","c":"Bakersfield","e":"Delivered"},{"f":"Macan","m":"Macan T","y":2022,"p":72400.0,"pg":"Cash","s":"AZ","c":"Mesa","e":"Awaiting Pickup"},{"f":"Taycan","m":"Taycan Turbo","y":2025,"p":158500.0,"pg":"Crypto Payment","s":"GA","c":"Atlanta","e":"Delivered"},{"f":"718","m":"718 Cayman","y":2021,"p":69900.0,"pg":"Bank Transfer","s":"CA","c":"Long Beach","e":"Pending"},{"f":"911","m":"911 Targa 4","y":2024,"p":141250.0,"pg":"Financing","s":"CA","c":"Oakland","e":"In Transit"},{"f":"Panamera","m":"Panamera","y":2020,"p":71500.0,"pg":"Wire Transfer","s":"OK","c":"Tulsa","e":"Delivered"},{"f":"Cayenne","m":"Cayenne Turbo","y":2023,"p":146800.0,"pg":"Credit Card","s":"KS","c":"Wichita","e":"Pending"},{"f":"Macan","m":"Macan Electric","y":2025,"p":89700.0,"pg":"Lease","s":"LA","c":"New Orleans","e":"Delivered"},{"f":"911","m":"911 Carrera S","y":2022,"p":104600.0,"pg":"Bank Transfer","s":"HI","c":"Honolulu","e":"Cancelled"},{"f":"Taycan","m":"Taycan GTS","y":2024,"p":142000.0,"pg":"Wire Transfer","s":"CA","c":"Anaheim","e":"Delivered"},{"f":"Cayenne","m":"Cayenne","y":2021,"p":78400.0,"pg":"Cash","s":"NV","c":"Henderson","e":"Awaiting Review"},{"f":"718","m":"718 Spyder RS","y":2025,"p":169000.0,"pg":"Financing","s":"KY","c":"Lexington","e":"In Transit"},{"f":"911","m":"911 Dakar","y":2024,"p":268900.0,"pg":"Credit Card","s":"CA","c":"Riverside","e":"Delivered"},{"f":"Panamera","m":"Panamera 4","y":2023,"p":101300.0,"pg":"Wire Transfer","s":"TX","c":"Corpus Christi","e":"Pending"},{"f":"Macan","m":"Macan S","y":2021,"p":66750.0,"pg":"Cash","s":"MO","c":"St. Louis","e":"Delivered"},{"f":"Taycan","m":"Taycan Cross Turismo","y":2024,"p":127900.0,"pg":"Lease","s":"PA","c":"Pittsburgh","e":"In Transit"},{"f":"Cayenne","m":"Cayenne Turbo GT","y":2025,"p":200000.0,"pg":"Wire Transfer","s":"OH","c":"Cincinnati","e":"Delivered"},{"f":"911","m":"911 Carrera Cabriolet","y":2023,"p":132000.0,"pg":"Crypto Payment","s":"AK","c":"Anchorage","e":"Pending Review"},{"f":"718","m":"718 Cayman GT4 RS","y":2024,"p":176400.0,"pg":"Credit Card","s":"TX","c":"Plano","e":"Delivered"},{"f":"Panamera","m":"Panamera 4 E-Hybrid","y":2022,"p":108500.0,"pg":"Bank Transfer","s":"NJ","c":"Newark","e":"Cancelled"},{"f":"Macan","m":"Macan","y":2021,"p":59000.0,"pg":"Financing","s":"NC","c":"Greensboro","e":"Awaiting Delivery"},{"f":"Taycan","m":"Taycan Turbo S","y":2025,"p":218000.0,"pg":"Wire Transfer","s":"NE","c":"Lincoln","e":"Pending"},{"f":"Cayenne","m":"Cayenne S","y":2024,"p":99950.0,"pg":"Debit Card","s":"NJ","c":"Jersey City","e":"Delivered"},{"f":"911","m":"911 Carrera GTS","y":2024,"p":121750.0,"pg":"Credit Card","s":"AZ","c":"Chandler","e":"Delivered"},{"f":"718","m":"718 Boxster GTS","y":2023,"p":91500.0,"pg":"Lease","s":"NV","c":"Reno","e":"Shipped"},{"f":"Panamera","m":"Panamera Turbo S","y":2022,"p":134000.0,"pg":"Wire Transfer","s":"NY","c":"Buffalo","e":"In Transit"},{"f":"Macan","m":"Macan GTS","y":2024,"p":96800.0,"pg":"ACH Payment","s":"NC","c":"Durham","e":"Delivered"},{"f":"Taycan","m":"Taycan 4S","y":2025,"p":131600.0,"pg":"Wire Transfer","s":"TX","c":"Laredo","e":"Pending Approval"},{"f":"Cayenne","m":"Cayenne E-Hybrid","y":2023,"p":94300.0,"pg":"Cash","s":"WI","c":"Madison","e":"Delivered"},{"f":"911","m":"911 Turbo S","y":2025,"p":242000.0,"pg":"Crypto Payment","s":"TX","c":"Lubbock","e":"Awaiting Pickup"},{"f":"718","m":"718 Cayman S","y":2022,"p":82750.0,"pg":"Credit Card","s":"OH","c":"Toledo","e":"Cancelled"},{"f":"Macan","m":"Macan Electric","y":2026,"p":91300.0,"pg":"Wire Transfer","s":"CA","c":"Irvine","e":"Delivered"},{"f":"Panamera","m":"Panamera","y":2021,"p":79900.0,"pg":"Financing","s":"TX","c":"Garland","e":"Pending"},{"f":"Cayenne","m":"Cayenne Coupe","y":2024,"p":111000.0,"pg":"Bank Transfer","s":"TX","c":"Irving","e":"In Transit"},{"f":"911","m":"911 Targa 4S","y":2023,"p":156500.0,"pg":"Cash","s":"VA","c":"Chesapeake","e":"Delivered"},{"f":"Taycan","m":"Taycan","y":2025,"p":119900.0,"pg":"Lease","s":"AZ","c":"Scottsdale","e":"Pending"},{"f":"Macan","m":"Macan T","y":2022,"p":73200.0,"pg":"Wire Transfer","s":"VA","c":"Norfolk","e":"Delivered"},{"f":"911","m":"911 GT3","y":2024,"p":224000.0,"pg":"Wire Transfer","s":"ID","c":"Boise","e":"Awaiting Delivery"},{"f":"911","m":"911 Carrera","y":2024,"p":126900.0,"pg":"Credit Card","s":"FL","c":"Orlando","e":"Delivered"},{"f":"Cayenne","m":"Cayenne","y":2023,"p":84500.0,"pg":"Bank Transfer","s":"CA","c":"San Jose","e":"Pending"},{"f":"Macan","m":"Macan S","y":2022,"p":69800.0,"pg":"Financing","s":"FL","c":"Tampa","e":"Delivered"},{"f":"Taycan","m":"Taycan 4S","y":2025,"p":132700.0,"pg":"Wire Transfer","s":"CO","c":"Denver","e":"In Transit"},{"f":"Panamera","m":"Panamera","y":2021,"p":81000.0,"pg":"Cash","s":"TX","c":"Austin","e":"Delivered"},{"f":"718","m":"718 Cayman","y":2023,"p":78900.0,"pg":"Debit Card","s":"WA","c":"Seattle","e":"Cancelled"},{"f":"911","m":"911 Turbo S","y":2026,"p":249300.0,"pg":"Wire Transfer","s":"MA","c":"Boston","e":"Awaiting Delivery"},{"f":"Cayenne","m":"Cayenne Coupe","y":2024,"p":108750.0,"pg":"Wire Transfer","s":"AZ","c":"Phoenix","e":"Pending Approval"},{"f":"Macan","m":"Macan Electric","y":2026,"p":92600.0,"pg":"Financing","s":"IL","c":"Chicago","e":"Shipped"},{"f":"Taycan","m":"Taycan Turbo","y":2025,"p":164000.0,"pg":"ACH Payment","s":"TX","c":"Dallas","e":"In Transit"},{"f":"Panamera","m":"Panamera 4S","y":2024,"p":119000.0,"pg":"Credit Card","s":"CA","c":"San Francisco","e":"Delivered"},{"f":"911","m":"911 GT3","y":2026,"p":232500.0,"pg":"Wire Transfer","s":"NV","c":"Las Vegas","e":"Pending"},{"f":"Cayenne","m":"Cayenne E-Hybrid","y":2023,"p":96800.0,"pg":"Lease","s":"NC","c":"Charlotte","e":"Delivered"},{"f":"Macan","m":"Macan T","y":2022,"p":74400.0,"pg":"Cash","s":"AZ","c":"Mesa","e":"Awaiting Pickup"},{"f":"Taycan","m":"Taycan GTS","y":2025,"p":148500.0,"pg":"Crypto Payment","s":"GA","c":"Atlanta","e":"Delivered"},{"f":"718","m":"718 Boxster","y":2021,"p":71900.0,"pg":"Bank Transfer","s":"CA","c":"Long Beach","e":"Pending"},{"f":"911","m":"911 Targa 4","y":2024,"p":143250.0,"pg":"Financing","s":"CA","c":"Oakland","e":"In Transit"},{"f":"Panamera","m":"Panamera Turbo","y":2020,"p":137500.0,"pg":"Wire Transfer","s":"OK","c":"Tulsa","e":"Delivered"},{"f":"Cayenne","m":"Cayenne Turbo GT","y":2025,"p":204800.0,"pg":"Credit Card","s":"KS","c":"Wichita","e":"Pending"},{"f":"911","m":"911 Dakar","y":2024,"p":271700.0,"pg":"Lease","s":"LA","c":"New Orleans","e":"Delivered"}];
+const FIL=[['f','Família'],['s','Estado'],['y','Ano do modelo'],['pg','Pagamento'],['e','Entrega']];
+const sel={};
+const $=id=>document.getElementById(id);
+const cur=(n,c)=>n.toLocaleString('pt-BR',{style:'currency',currency:'USD',notation:c?'compact':'standard',maximumFractionDigits:c?1:0});
+const pct=x=>Math.round(x*100)+'%';
+function agg(rows,k){const m=new Map();rows.forEach(r=>{const o=m.get(r[k])||{k:r[k],n:0,s:0};o.n++;o.s+=r.p;m.set(r[k],o)});return [...m.values()]}
+function mount(){
+  const box=$('filters');
+  FIL.forEach(([k,t])=>{
+    const vals=[...new Set(D.map(r=>r[k]))].sort((a,b)=>k==='y'?b-a:String(a).localeCompare(String(b)));
+    const l=document.createElement('label');l.textContent=t;
+    const s=document.createElement('select');s.id='f_'+k;
+    s.innerHTML='<option value="">Todos</option>'+vals.map(v=>`<option>${v}</option>`).join('');
+    s.onchange=()=>{sel[k]=s.value;render()};l.append(s);box.append(l);
+  });
+  const b=document.createElement('button');b.textContent='Limpar filtros';
+  b.onclick=()=>{FIL.forEach(([k])=>{sel[k]='';$('f_'+k).value=''});render()};box.append(b);
+}
+function bars(rows,k,id,withTicket){
+  const a=agg(rows,k).sort((x,y)=>y.s-x.s),max=a[0].s;
+  $(id).innerHTML=a.map((o,i)=>`<div class="row${i?'':' top'}"><span class="lb">${o.k}</span><div class="tr"><i style="width:${o.s/max*100}%"></i></div><b>${cur(o.s,1)}</b><small>${o.n} ${o.n>1?'vendas':'venda'}${withTicket?', ticket médio '+cur(o.s/o.n,1):''}</small></div>`).join('');
+}
+function render(){
+  const rows=D.filter(r=>FIL.every(([k])=>!sel[k]||String(r[k])===sel[k]));
+  const tot=rows.reduce((s,r)=>s+r.p,0),n=rows.length;
+  $('k1').textContent=n;$('k2').textContent=n?cur(tot,1):'–';$('k3').textContent=n?cur(tot/n,1):'–';
+  const mx=rows.reduce((a,r)=>!a||r.p>a.p?r:a,null);
+  $('k4').textContent=mx?cur(mx.p,1):'–';$('k4s').textContent=mx?mx.m:'';
+  if(!n){['c1','c2','c3'].forEach(i=>$(i).innerHTML='<p class="empty">Nenhuma venda com esses filtros. Clique em Limpar filtros.</p>');['i1','i2','i3'].forEach(i=>$(i).textContent='');return}
+  const f=agg(rows,'f').sort((a,b)=>b.s-a.s)[0];
+  $('i1').textContent=`${f.k} lidera com ${pct(f.s/tot)} da receita (${cur(f.s,1)}).`;
+  bars(rows,'f','c1',true);
+  const p=agg(rows,'pg').sort((a,b)=>b.s-a.s)[0];
+  $('i2').textContent=`${p.k} concentra ${pct(p.s/tot)} da receita.`;
+  bars(rows,'pg','c2',false);
+  const y=agg(rows,'y').sort((a,b)=>a.k-b.k),my=Math.max(...y.map(o=>o.s)),top=y.find(o=>o.s===my);
+  $('i3').textContent=`Modelos ${top.k} somam ${pct(top.s/tot)} da receita (${top.n} vendas).`;
+  $('c3').innerHTML='<div class="cols">'+y.map(o=>`<div class="col${o.s===my?' top':''}" title="${o.n} vendas"><span>${cur(o.s,1)}</span><i style="height:${o.s/my*80}%"></i><em>${o.k}</em></div>`).join('')+'</div>';
+}
+mount();render();
+</script>
+</body>
+</html>
